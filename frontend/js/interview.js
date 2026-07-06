@@ -117,14 +117,43 @@ function loadQuestion() {
 
     progressFill.style.width = progress + "%";
 
-    answerBox.value = "";
+    answerBox.value =
+        localStorage.getItem(getDraftKey()) || "";
     clearTimeout(inactivityTimer);
 
-    wordCount.innerText = "0";
+    updateWordCount();
 
     statusMessage.innerHTML = "";
 
     answerBox.focus();
+
+}
+
+function getDraftKey() {
+
+    return `interview_answer_${interviewId}_${currentQuestion.question_id}`;
+
+}
+
+function updateWordCount() {
+
+    const words =
+
+        answerBox.value
+
+        .trim()
+
+        .split(/\s+/)
+
+        .filter(word => word.length > 0);
+
+    wordCount.innerText =
+
+        answerBox.value.trim() === ""
+
+        ? 0
+
+        : words.length;
 
 }
 // ==========================================
@@ -155,23 +184,12 @@ answerBox.addEventListener(
 
     () => {
 
-        const words =
-
+        localStorage.setItem(
+            getDraftKey(),
             answerBox.value
+        );
 
-            .trim()
-
-            .split(/\s+/)
-
-            .filter(word => word.length > 0);
-
-        wordCount.innerText =
-
-            answerBox.value.trim() === ""
-
-            ? 0
-
-            : words.length;
+        updateWordCount();
 
         resetInactivityTimer();
 
@@ -235,7 +253,13 @@ submitBtn.addEventListener(
 
     "click",
 
-    submitAnswer
+    function (e) {
+
+        e.preventDefault();
+
+        submitAnswer();
+
+    }
 
 );
 // ==========================================
@@ -247,6 +271,7 @@ async function submitAnswer() {
     if (isSubmitting) return;
 
     const answer = answerBox.value.trim();
+    const submittedDraftKey = getDraftKey();
 
     if (answer === "") {
 
@@ -334,9 +359,11 @@ async function submitAnswer() {
                 })
             );
 
-            console.log("Before redirect");
-            window.location.href = "./loading.html";
-            console.log("After redirect");
+            localStorage.removeItem(submittedDraftKey);
+
+            console.log("Redirecting to loading page...");
+
+            window.location.href = "loading.html";
 
             return;
 
@@ -348,6 +375,8 @@ async function submitAnswer() {
 
         currentQuestion =
             result.next_question;
+
+        localStorage.removeItem(submittedDraftKey);
 
         interview.question =
             currentQuestion;
